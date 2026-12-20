@@ -1,0 +1,806 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="format-detection" content="telephone=no">
+<title>GO & JO 3D - v9</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+  html, body { width: 100%; height: 100%; position: fixed; inset: 0; overscroll-behavior: none; overflow: hidden; background: #fff3e0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color: #3e2723; }
+  canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+  
+  #cover {
+    position: fixed; inset: 0; z-index: 20;
+    display: flex; flex-direction: column; justify-content: space-between; align-items: center;
+    padding: max(14px, env(safe-area-inset-top)) 14px max(18px, env(safe-area-inset-bottom));
+    pointer-events: none;
+  }
+  #story-box {
+    width: 100%; max-width: 520px; background: rgba(255, 255, 255, 0.92);
+    border: 2.5px solid #ffb300; border-radius: 18px; padding: 10px 14px; text-align: center;
+    box-shadow: 0 6px 18px rgba(62, 39, 35, 0.18); pointer-events: auto;
+  }
+  #story-text { font-size: 14px; font-weight: 600; line-height: 1.35; color: #4e342e; min-height: 36px; display: flex; align-items: center; justify-content: center; }
+  #voice-btn {
+    margin-top: 6px; background: #fff8e1; border: 1.5px solid #ff8f00;
+    color: #e65100; border-radius: 20px; padding: 4px 12px; font-size: 12px; font-weight: 700; cursor: pointer;
+  }
+  #cover-bottom {
+    display: flex; flex-direction: column; align-items: center; gap: 10px; pointer-events: auto;
+    background: rgba(255, 255, 255, 0.9); border: 2px solid #ffe082;
+    padding: 12px 24px; border-radius: 24px; box-shadow: 0 8px 24px rgba(62, 39, 35, 0.2);
+  }
+  .game-title { font-size: 36px; font-weight: 900; letter-spacing: 2px; color: #ff8f00; text-shadow: 2px 2px 0px #ffe082; }
+  .lvl-row { display: flex; gap: 8px; }
+  .lvl-btn {
+    padding: 6px 14px; border-radius: 16px; border: 2px solid #ffb300;
+    background: #fff; color: #5d4037; font-size: 13px; font-weight: 800; cursor: pointer;
+  }
+  .lvl-btn.active { background: #ffd54f; color: #3e2723; }
+  #play-btn {
+    padding: 12px 44px; font-size: 20px; font-weight: 900; border: none; border-radius: 30px;
+    background: linear-gradient(135deg, #ffd54f, #ff8f00); color: #fff;
+    box-shadow: 0 6px 18px rgba(255, 143, 0, 0.45); cursor: pointer;
+  }
+
+  #hud {
+    position: fixed; top: max(10px, env(safe-area-inset-top)); left: 12px; right: 12px;
+    display: none; justify-content: space-between; align-items: flex-start; z-index: 10; pointer-events: none;
+  }
+  .hud-card {
+    background: rgba(255, 255, 255, 0.9); border: 2px solid #ffb300;
+    border-radius: 14px; padding: 6px 12px; font-size: 12px; display: flex; flex-direction: column; gap: 4px;
+  }
+  .bar-bg { width: 100px; height: 9px; background: #efebe9; border-radius: 6px; overflow: hidden; border: 1px solid #d7ccc8; }
+  #hp-fill { width: 100%; height: 100%; background: linear-gradient(90deg, #ffca28, #ff8f00); transition: width 0.2s; }
+  .hud-actions { display: flex; gap: 8px; pointer-events: auto; }
+  .icon-btn {
+    width: 38px; height: 38px; border-radius: 12px; border: 2px solid #ffb300;
+    background: rgba(255, 255, 255, 0.92); color: #e65100; font-size: 16px; font-weight: bold; cursor: pointer;
+  }
+
+  #touch-controls {
+    position: fixed; bottom: max(14px, env(safe-area-inset-bottom)); left: 16px; right: 16px;
+    display: none; justify-content: space-between; align-items: flex-end; z-index: 10; pointer-events: none;
+  }
+  #joy-zone {
+    width: 104px; height: 104px; border-radius: 50%;
+    background: rgba(255, 255, 255, 0.45); border: 2.5px solid rgba(255, 179, 0, 0.75);
+    position: relative; pointer-events: auto; touch-action: none;
+  }
+  #joy-knob {
+    width: 42px; height: 42px; border-radius: 50%; background: #ffb300; border: 2px solid #fff;
+    position: absolute; top: 29px; left: 29px;
+  }
+  .act-btns { display: flex; gap: 10px; align-items: flex-end; pointer-events: auto; }
+  .act-btn {
+    width: 56px; height: 56px; border-radius: 50%; border: 2.5px solid #ffb300;
+    background: rgba(255, 255, 255, 0.9); color: #4e342e; font-size: 11px; font-weight: 800;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+  }
+  .act-btn:active { background: #ffd54f; }
+
+  .modal {
+    position: fixed; inset: 0; background: rgba(62, 39, 35, 0.65); z-index: 30;
+    display: none; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 20px;
+  }
+  .modal-box {
+    background: #fffdf7; border: 3px solid #ffb300; border-radius: 22px;
+    padding: 22px; width: 100%; max-width: 320px; text-align: center; display: flex; flex-direction: column; gap: 12px;
+  }
+  .vol-row { display: flex; align-items: center; gap: 10px; justify-content: center; }
+  input[type=range] { flex: 1; accent-color: #ff8f00; }
+  .m-btn {
+    padding: 11px; border-radius: 14px; border: none; background: linear-gradient(135deg, #ffd54f, #ff8f00); color: #fff;
+    font-weight: 800; font-size: 15px; cursor: pointer;
+  }
+  .m-btn.sec { background: #efebe9; color: #5d4037; }
+</style>
+</head>
+<body>
+
+<canvas id="game"></canvas>
+
+<div id="cover">
+  <div id="story-box">
+    <div id="story-text">En un acogedor nido, dos hermanos huevitos descansaban... hasta ver brillar una sartén dorada.</div>
+    <button id="voice-btn">🎙️ Escuchar narración</button>
+  </div>
+  <div id="cover-bottom">
+    <div class="game-title">GO & JO</div>
+    <div class="lvl-row">
+      <button class="lvl-btn active" id="sel-1">Nivel 1: Cocina</button>
+      <button class="lvl-btn" id="sel-2">Nivel 2: Desayuno</button>
+    </div>
+    <button id="play-btn">PLAY</button>
+  </div>
+</div>
+
+<div id="hud">
+  <div class="hud-card">
+    <div style="display:flex;align-items:center;gap:6px;font-weight:700;">
+      <span>🥚 Cascarón</span>
+      <div class="bar-bg"><div id="hp-fill"></div></div>
+    </div>
+    <div id="mode-lbl" style="color:#e65100;font-weight:800;">Separados: GO</div>
+    <div id="lvl-lbl" style="font-size:11px;color:#6d4c41;">Nivel 1: Cocina Gigante</div>
+  </div>
+  <div class="hud-actions">
+    <button class="icon-btn" id="fs-btn">⛶</button>
+    <button class="icon-btn" id="pause-btn">❚❚</button>
+  </div>
+</div>
+
+<div id="touch-controls">
+  <div id="joy-zone"><div id="joy-knob"></div></div>
+  <div class="act-btns">
+    <button class="act-btn" id="btn-switch">🔄<br>CAMBIAR</button>
+    <button class="act-btn" id="btn-merge">🥚<br>UNIR</button>
+    <button class="act-btn" id="btn-jump" style="width:64px;height:64px;background:#fff8e1;">⬆️<br>SALTAR</button>
+  </div>
+</div>
+
+<div class="modal" id="pause-modal">
+  <div class="modal-box">
+    <h2 style="color:#ff8f00;">PAUSA</h2>
+    <div class="vol-row">
+      <span>🔉</span>
+      <input type="range" id="vol-slider" min="0" max="1" step="0.05" value="0.6">
+      <span>🔊</span>
+    </div>
+    <button class="m-btn" id="resume-btn">Continuar</button>
+    <button class="m-btn sec" id="restart-btn">Reiniciar Nivel</button>
+    <button class="m-btn sec" id="home-btn">Portada</button>
+  </div>
+</div>
+
+<div class="modal" id="win-modal">
+  <div class="modal-box">
+    <h2 style="color:#ff8f00;" id="win-title">¡HUEVO FRITO PERFECTO!</h2>
+    <p style="font-size:13px;color:#5d4037;">GO y JO superaron todos los obstáculos de la cocina.</p>
+    <button class="m-btn" id="next-lvl-btn">Siguiente Nivel ➔</button>
+    <button class="m-btn sec" id="win-home-btn">Portada</button>
+  </div>
+</div>
+
+<script>
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+let W = window.innerWidth, H = window.innerHeight, DPR = 1;
+function applySize(w, h) {
+  DPR = Math.min(window.devicePixelRatio || 1, 2);
+  W = Math.round(w); H = Math.round(h);
+  canvas.width = W * DPR; canvas.height = H * DPR;
+  canvas.style.width = W + 'px'; canvas.style.height = H + 'px';
+}
+applySize(window.innerWidth, window.innerHeight);
+
+function resize() {
+  const vv = window.visualViewport;
+  applySize(vv ? vv.width : window.innerWidth, vv ? vv.height : window.innerHeight);
+}
+window.addEventListener('resize', resize);
+window.addEventListener('orientationchange', () => setTimeout(resize, 250));
+if (window.visualViewport) window.visualViewport.addEventListener('resize', resize);
+
+let audioCtx = null, masterVol = 0.6;
+function unlockAudio() {
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state !== 'running') audioCtx.resume();
+    const b = audioCtx.createBuffer(1, 1, 22050), src = audioCtx.createBufferSource();
+    src.buffer = b; src.connect(audioCtx.destination); src.start(0);
+  } catch (e) {}
+}
+['touchend', 'click'].forEach(ev => document.addEventListener(ev, unlockAudio, { passive: true }));
+function playTone(freq, type, dur, slide=0) {
+  if (masterVol <= 0.01) return;
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+  const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+  osc.type = type; osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+  if (slide) osc.frequency.exponentialRampToValueAtTime(slide, audioCtx.currentTime + dur);
+  gain.gain.setValueAtTime(masterVol * 0.22, audioCtx.currentTime);
+  gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+  osc.connect(gain); gain.connect(audioCtx.destination);
+  osc.start(); osc.stop(audioCtx.currentTime + dur);
+}
+
+const storyLines = [
+  "En un acogedor nido, dos hermanos huevitos descansaban...",
+  "De pronto, una sartén dorada brilló en la cocina gigante.",
+  "¡Con emoción, GO y JO saltaron para alcanzarla!"
+];
+let storyIdx = 0, introTimer = 0;
+function speakStory() {
+  if (!('speechSynthesis' in window)) return;
+  window.speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(storyLines.join(" "));
+  u.lang = 'es-ES'; u.rate = 0.88; u.pitch = 1.05; u.volume = masterVol;
+  window.speechSynthesis.speak(u);
+}
+document.getElementById('voice-btn').onclick = () => { introTimer = 0; speakStory(); };
+
+let state = 'COVER', currentLevel = 1, hp = 100, merged = false, activeChar = 'GO';
+let winAnimT = 0, particles = [], hurtTimer = 0;
+
+const go = { x: -1.2, y: 1, z: 0, vx: 0, vy: 0, vz: 0, grounded: false, rot: 0 };
+const jo = { x: 1.2, y: 1, z: 0, vx: 0, vy: 0, vz: 0, grounded: false, rot: 0 };
+
+let platforms = [], plates = [], gate = null, trampolines = [], hazards = [], rollers = [], oilPuddles = [], breakWalls = [];
+let pan = { x: 0, y: 1, z: 50, r: 2.4 };
+
+function loadLevel(lvl) {
+  currentLevel = lvl; hp = 100; merged = false; activeChar = 'GO';
+  winAnimT = 0; hurtTimer = 0; particles = [];
+  go.x = -1.2; go.y = 2; go.z = 0; go.vx = go.vy = go.vz = 0;
+  jo.x = 1.2;  jo.y = 2; jo.z = 0; jo.vx = jo.vy = jo.vz = 0;
+  plates = []; trampolines = []; hazards = []; rollers = []; oilPuddles = []; breakWalls = []; gate = null;
+
+  if (lvl === 1) {
+    document.getElementById('lvl-lbl').textContent = "Nivel 1: Cocina Gigante";
+    platforms = [
+      { x: 0, y: 0, z: 5, w: 8.5, h: 1, d: 13, color: '#fff8e1', side: '#d7ccc8' },
+      { x: 0, y: 0, z: 18, w: 8.5, h: 1, d: 10, color: '#ffe0b2', side: '#bcaaa4' },
+      { x: 0, y: 0, z: 31, w: 7.5, h: 1, d: 12, color: '#fff8e1', side: '#d7ccc8' },
+      { x: 0, y: 0.5, z: 45, w: 8.5, h: 1, d: 12, color: '#546e7a', side: '#37474f' }
+    ];
+    // Charco de aceite resbaloso al inicio
+    oilPuddles = [{ x: 0, y: 0.52, z: 7, r: 1.8 }];
+    // Rodillo de cocina móvil
+    rollers = [{ x: 0, y: 0.9, z: 11, w: 3.4, dir: 1, speed: 0.08, range: 2.5 }];
+    // Placas de presión
+    plates = [
+      { x: -2.3, y: 0.55, z: 18, pressed: false },
+      { x: 2.3,  y: 0.55, z: 18, pressed: false }
+    ];
+    gate = { x: 0, y: 2, z: 23.5, w: 8, h: 3.5, open: false };
+    // Galleta gigante rompible solo rodando unido
+    breakWalls = [{ x: 0, y: 1.5, z: 28, w: 7, h: 2.2, broken: false }];
+    // 2 Hornillas alternadas
+    hazards = [
+      { x: -1.6, y: 1.05, z: 40, r: 1.4, phase: 0 },
+      { x: 1.6,  y: 1.05, z: 40, r: 1.4, phase: Math.PI }
+    ];
+    pan = { x: 0, y: 1.1, z: 47.5, r: 2.3 };
+  } else {
+    document.getElementById('lvl-lbl').textContent = "Nivel 2: Mesa del Desayuno";
+    platforms = [
+      { x: 0, y: 0, z: 5, w: 8.5, h: 1, d: 12, color: '#ffe0b2', side: '#d7ccc8' },
+      { x: 0, y: 3.2, z: 18, w: 8, h: 1, d: 11, color: '#ffcc80', side: '#ef5350' },
+      { x: 0, y: 3.2, z: 31, w: 8.5, h: 1, d: 10, color: '#ffe0b2', side: '#d7ccc8' },
+      { x: 0, y: 3.8, z: 45, w: 8.5, h: 1, d: 12, color: '#546e7a', side: '#37474f' }
+    ];
+    trampolines = [{ x: 0, y: 0.6, z: 9.5, w: 3.2, d: 2.2 }];
+    rollers = [{ x: 0, y: 4.1, z: 18, w: 3.6, dir: -1, speed: 0.1, range: 2.4 }];
+    breakWalls = [{ x: 0, y: 4.7, z: 22.5, w: 7.5, h: 2.2, broken: false }];
+    plates = [
+      { x: -2.4, y: 3.75, z: 31, pressed: false },
+      { x: 2.4,  y: 3.75, z: 31, pressed: false }
+    ];
+    gate = { x: 0, y: 5.2, z: 36.5, w: 8, h: 3.5, open: false };
+    hazards = [
+      { x: -1.8, y: 4.35, z: 41, r: 1.35, phase: 0 },
+      { x: 1.8,  y: 4.35, z: 41, r: 1.35, phase: Math.PI }
+    ];
+    pan = { x: 0, y: 4.4, z: 47.5, r: 2.3 };
+  }
+  updateHUD();
+}
+
+function updateHUD() {
+  document.getElementById('hp-fill').style.width = Math.max(0, hp) + '%';
+  document.getElementById('mode-lbl').textContent = merged
+    ? "¡UNIDOS! Huevo completo"
+    : `Separados: ${activeChar}`;
+}
+
+const keys = {};
+window.addEventListener('keydown', e => {
+  keys[e.code] = true;
+  if (state !== 'PLAY') return;
+  if (e.code === 'Space') doJump();
+  if (e.code === 'KeyE' || e.code === 'ShiftLeft') toggleMerge();
+  if (e.code === 'KeyQ' || e.code === 'Tab') { e.preventDefault(); switchChar(); }
+});
+window.addEventListener('keyup', e => keys[e.code] = false);
+['gesturestart', 'gesturechange', 'gestureend'].forEach(ev => document.addEventListener(ev, e => e.preventDefault()));
+document.addEventListener('touchmove', e => { if (e.target.tagName !== 'INPUT') e.preventDefault(); }, { passive: false });
+
+let joyVec = { x: 0, z: 0 }, joyTouchId = null;
+const joyZone = document.getElementById('joy-zone'), joyKnob = document.getElementById('joy-knob');
+
+joyZone.addEventListener('touchstart', e => { e.preventDefault(); const t = e.changedTouches[0]; joyTouchId = t.identifier; moveJoy(t); }, { passive: false });
+joyZone.addEventListener('touchmove', e => { e.preventDefault(); for (let t of e.changedTouches) if (t.identifier === joyTouchId) moveJoy(t); }, { passive: false });
+function endJoy(e) { for (let t of e.changedTouches) if (t.identifier === joyTouchId) { joyTouchId = null; joyVec = { x: 0, z: 0 }; joyKnob.style.transform = 'translate(0px, 0px)'; } }
+joyZone.addEventListener('touchend', endJoy);
+joyZone.addEventListener('touchcancel', endJoy);
+
+function moveJoy(t) {
+  const r = joyZone.getBoundingClientRect();
+  let dx = t.clientX - (r.left + r.width / 2), dy = t.clientY - (r.top + r.height / 2);
+  const dist = Math.hypot(dx, dy);
+  if (dist > 34) { dx = (dx / dist) * 34; dy = (dy / dist) * 34; }
+  joyKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+  joyVec.x = dx / 34; joyVec.z = -dy / 34;
+}
+
+function doJump() {
+  const p = merged ? go : (activeChar === 'GO' ? go : jo);
+  if (p.grounded) { p.vy = merged ? 0.25 : 0.23; p.grounded = false; playTone(420, 'sine', 0.16, 720); }
+}
+
+function toggleMerge() {
+  if (merged) {
+    merged = false; jo.x = go.x + 1.1; jo.y = go.y; jo.z = go.z;
+    playTone(500, 'triangle', 0.15, 300);
+  } else {
+    const d = Math.hypot(go.x - jo.x, go.z - jo.z);
+    if (d < 3.8 && Math.abs(go.y - jo.y) < 2) {
+      merged = true; jo.x = go.x; jo.y = go.y; jo.z = go.z;
+      playTone(350, 'triangle', 0.2, 650);
+    } else {
+      jo.x += (go.x - jo.x) * 0.45; jo.z += (go.z - jo.z) * 0.45;
+    }
+  }
+  updateHUD();
+}
+
+function switchChar() {
+  if (merged) return;
+  activeChar = activeChar === 'GO' ? 'JO' : 'GO';
+  playTone(600, 'sine', 0.08);
+  updateHUD();
+}
+
+document.getElementById('btn-jump').ontouchstart = e => { e.preventDefault(); doJump(); };
+document.getElementById('btn-merge').ontouchstart = e => { e.preventDefault(); toggleMerge(); };
+document.getElementById('btn-switch').ontouchstart = e => { e.preventDefault(); switchChar(); };
+
+document.getElementById('sel-1').onclick = () => { currentLevel = 1; document.getElementById('sel-1').classList.add('active'); document.getElementById('sel-2').classList.remove('active'); };
+document.getElementById('sel-2').onclick = () => { currentLevel = 2; document.getElementById('sel-2').classList.add('active'); document.getElementById('sel-1').classList.remove('active'); };
+document.getElementById('play-btn').onclick = () => {
+  if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+  document.getElementById('cover').style.display = 'none';
+  document.getElementById('hud').style.display = 'flex';
+  document.getElementById('touch-controls').style.display = 'flex';
+  loadLevel(currentLevel); state = 'PLAY'; playTone(520, 'sine', 0.2, 780);
+};
+document.getElementById('pause-btn').onclick = () => { state = 'PAUSE'; document.getElementById('pause-modal').style.display = 'flex'; };
+document.getElementById('resume-btn').onclick = () => { document.getElementById('pause-modal').style.display = 'none'; state = 'PLAY'; };
+document.getElementById('restart-btn').onclick = () => { document.getElementById('pause-modal').style.display = 'none'; loadLevel(currentLevel); state = 'PLAY'; };
+document.getElementById('home-btn').onclick = () => {
+  document.getElementById('pause-modal').style.display = 'none';
+  document.getElementById('hud').style.display = 'none';
+  document.getElementById('touch-controls').style.display = 'none';
+  document.getElementById('cover').style.display = 'flex';
+  introTimer = 0; state = 'COVER';
+};
+document.getElementById('vol-slider').oninput = e => { masterVol = parseFloat(e.target.value); };
+(function () {
+  const fsBtn = document.getElementById('fs-btn');
+  const el = document.documentElement;
+  const req = el.requestFullscreen || el.webkitRequestFullscreen;
+  if (!req) { fsBtn.style.display = 'none'; return; }   // iPhone Safari has no fullscreen API
+  fsBtn.onclick = () => {
+    try {
+      if (!(document.fullscreenElement || document.webkitFullscreenElement)) {
+        const r = req.call(el); if (r && r.catch) r.catch(() => {});
+      } else {
+        const ex = document.exitFullscreen || document.webkitExitFullscreen;
+        const r = ex.call(document); if (r && r.catch) r.catch(() => {});
+      }
+    } catch (e) {}
+  };
+})();
+document.getElementById('next-lvl-btn').onclick = () => { document.getElementById('win-modal').style.display = 'none'; loadLevel(currentLevel === 1 ? 2 : 1); state = 'PLAY'; };
+document.getElementById('win-home-btn').onclick = () => {
+  document.getElementById('win-modal').style.display = 'none';
+  document.getElementById('hud').style.display = 'none';
+  document.getElementById('touch-controls').style.display = 'none';
+  document.getElementById('cover').style.display = 'flex';
+  introTimer = 0; state = 'COVER';
+};
+
+function drawKitchenBackdrop() {
+  const g = ctx.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, '#fff8e1'); g.addColorStop(0.55, '#ffe0b2'); g.addColorStop(1, '#d7ccc8');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+
+  ctx.strokeStyle = 'rgba(255, 183, 77, 0.25)'; ctx.lineWidth = 1.5;
+  for (let x = 0; x < W; x += 44) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H * 0.55); ctx.stroke(); }
+  for (let y = 0; y < H * 0.55; y += 44) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+
+  // Ventana cocina
+  const winW = Math.min(200, W * 0.32), winH = Math.min(130, H * 0.22);
+  const wx = W * 0.5 - winW * 0.5, wy = H * 0.14;
+  ctx.fillStyle = '#e1f5fe'; ctx.fillRect(wx, wy, winW, winH);
+  ctx.fillStyle = '#fff';
+  ctx.beginPath(); ctx.arc(wx + winW * 0.4, wy + winH * 0.45, 18, 0, Math.PI * 2); ctx.arc(wx + winW * 0.58, wy + winH * 0.42, 20, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = '#8d6e63'; ctx.lineWidth = 5; ctx.strokeRect(wx, wy, winW, winH);
+}
+
+function project(x, y, z, cam) {
+  const dx = x - cam.x, dy = y - cam.y, dz = z - cam.z;
+  if (dz <= 0.2) return null;
+  const scale = (Math.min(W, H) * 0.85) / dz;
+  return { sx: W / 2 + dx * scale, sy: H / 2 - dy * scale, s: scale };
+}
+
+function drawBox(b, cam, topColor, sideColor) {
+  const hw = b.w / 2, hh = b.h / 2, hd = b.d / 2;
+  const c = [
+    project(b.x - hw, b.y + hh, b.z - hd, cam), project(b.x + hw, b.y + hh, b.z - hd, cam),
+    project(b.x + hw, b.y + hh, b.z + hd, cam), project(b.x - hw, b.y + hh, b.z + hd, cam),
+    project(b.x - hw, b.y - hh, b.z - hd, cam), project(b.x + hw, b.y - hh, b.z - hd, cam)
+  ];
+  if (c.some(p => !p)) return;
+  ctx.fillStyle = sideColor;
+  ctx.beginPath(); ctx.moveTo(c[0].sx, c[0].sy); ctx.lineTo(c[1].sx, c[1].sy); ctx.lineTo(c[5].sx, c[5].sy); ctx.lineTo(c[4].sx, c[4].sy); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = topColor;
+  ctx.beginPath(); ctx.moveTo(c[0].sx, c[0].sy); ctx.lineTo(c[1].sx, c[1].sy); ctx.lineTo(c[2].sx, c[2].sy); ctx.lineTo(c[3].sx, c[3].sy); ctx.closePath(); ctx.fill();
+}
+
+function drawCuteEgg(x, y, z, cam, mode, rot, emotion, isSelected) {
+  const p = project(x, y + 0.62, z, cam);
+  if (!p) return;
+  const rx = 0.56 * p.s;
+  const ry = 0.72 * p.s; // Forma ovalada auténtica de huevo
+
+  const sh = project(x, y + 0.02, z, cam);
+  if (sh) {
+    ctx.fillStyle = 'rgba(62, 39, 35, 0.22)';
+    ctx.beginPath(); ctx.ellipse(sh.sx, sh.sy, rx * 0.9, rx * 0.32, 0, 0, Math.PI * 2); ctx.fill();
+    if (isSelected && mode !== 'MERGED') {
+      ctx.strokeStyle = '#ff8f00'; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.ellipse(sh.sx, sh.sy, rx * 1.15, rx * 0.45, 0, 0, Math.PI * 2); ctx.stroke();
+    }
+  }
+
+  ctx.save();
+  ctx.translate(p.sx, p.sy);
+  if (mode === 'MERGED') ctx.rotate(rot);
+
+  // Patitas cute cuando están separados
+  if (mode !== 'MERGED') {
+    ctx.fillStyle = '#ff9800';
+    const footY = mode === 'GO_TOP' ? ry * 0.28 : ry * 0.88;
+    ctx.beginPath();
+    ctx.ellipse(-rx * 0.34, footY, rx * 0.17, rx * 0.1, 0, 0, Math.PI * 2);
+    ctx.ellipse(rx * 0.34, footY, rx * 0.17, rx * 0.1, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  if (mode === 'MERGED') {
+    // HUEVO COMPLETO UNIDO (Óvalo perfecto con línea de unión en zigzag)
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Casquete superior amarillo de GO encajado
+    ctx.save();
+    ctx.beginPath();
+    ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
+    ctx.clip();
+    ctx.fillStyle = '#ffd54f';
+    ctx.beginPath();
+    ctx.moveTo(-rx, -ry);
+    ctx.lineTo(rx, -ry);
+    ctx.lineTo(rx, 0);
+    ctx.lineTo(rx * 0.5, ry * 0.12);
+    ctx.lineTo(0, -ry * 0.08);
+    ctx.lineTo(-rx * 0.5, ry * 0.12);
+    ctx.lineTo(-rx, 0);
+    ctx.closePath();
+    ctx.fill();
+
+    // Línea de unión zigzag entre ambos
+    ctx.strokeStyle = '#ffb300';
+    ctx.lineWidth = Math.max(2, rx * 0.05);
+    ctx.beginPath();
+    ctx.moveTo(-rx, 0);
+    ctx.lineTo(-rx * 0.5, ry * 0.12);
+    ctx.lineTo(0, -ry * 0.08);
+    ctx.lineTo(rx * 0.5, ry * 0.12);
+    ctx.lineTo(rx, 0);
+    ctx.stroke();
+    ctx.restore();
+
+    // Contorno del huevo completo
+    ctx.strokeStyle = '#e0e0e0';
+    ctx.lineWidth = Math.max(1.5, rx * 0.04);
+    ctx.beginPath();
+    ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Carita cute centrada en el huevo completo
+    drawCuteFace(0, -ry * 0.12, rx * 0.85, emotion);
+  } else if (mode === 'GO_TOP') {
+    ctx.save();
+    ctx.translate(0, ry * 0.22);
+    ctx.fillStyle = '#ffd54f';
+    ctx.beginPath();
+    ctx.ellipse(0, 0, rx, ry, 0, Math.PI, 0);
+    ctx.lineTo(rx * 0.5, ry * 0.12);
+    ctx.lineTo(0, -ry * 0.08);
+    ctx.lineTo(-rx * 0.5, ry * 0.12);
+    ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = '#ffb300'; ctx.lineWidth = 2; ctx.stroke();
+    drawCuteFace(0, -ry * 0.34, rx * 0.82, emotion);
+    ctx.restore();
+  } else {
+    ctx.save();
+    ctx.translate(0, -ry * 0.15);
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI);
+    ctx.lineTo(-rx * 0.5, ry * 0.12);
+    ctx.lineTo(0, -ry * 0.08);
+    ctx.lineTo(rx * 0.5, ry * 0.12);
+    ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = '#d7ccc8'; ctx.lineWidth = 2; ctx.stroke();
+    drawCuteFace(0, ry * 0.42, rx * 0.8, emotion);
+    ctx.restore();
+  }
+
+  if (hp < 65) {
+    ctx.strokeStyle = '#5d4037'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(-rx * 0.15, -ry * 0.1); ctx.lineTo(rx * 0.05, ry * 0.15); ctx.lineTo(-rx * 0.1, ry * 0.35); ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function drawCuteFace(cx, cy, sR, emo) {
+  ctx.save(); ctx.translate(cx, cy);
+  ctx.fillStyle = 'rgba(255, 112, 145, 0.55)';
+  ctx.beginPath(); ctx.ellipse(-sR * 0.44, sR * 0.12, sR * 0.15, sR * 0.09, 0, 0, Math.PI * 2); ctx.ellipse(sR * 0.44, sR * 0.12, sR * 0.15, sR * 0.09, 0, 0, Math.PI * 2); ctx.fill();
+
+  if (emo === 'HURT') {
+    ctx.strokeStyle = '#3e2723'; ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.moveTo(-sR * 0.38, -sR * 0.1); ctx.lineTo(-sR * 0.22, 0); ctx.lineTo(-sR * 0.38, sR * 0.1);
+    ctx.moveTo(sR * 0.38, -sR * 0.1); ctx.lineTo(sR * 0.22, 0); ctx.lineTo(sR * 0.38, sR * 0.1);
+    ctx.stroke();
+  } else {
+    ctx.fillStyle = '#3e2723';
+    ctx.beginPath(); ctx.arc(-sR * 0.28, -sR * 0.02, sR * 0.14, 0, Math.PI * 2); ctx.arc(sR * 0.28, -sR * 0.02, sR * 0.14, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#fff';
+    ctx.beginPath(); ctx.arc(-sR * 0.32, -sR * 0.06, sR * 0.05, 0, Math.PI * 2); ctx.arc(sR * 0.24, -sR * 0.06, sR * 0.05, 0, Math.PI * 2); ctx.fill();
+    if (emo === 'EXCITED') {
+      ctx.fillStyle = '#e53935'; ctx.beginPath(); ctx.arc(0, sR * 0.1, sR * 0.15, 0, Math.PI); ctx.fill();
+    } else {
+      ctx.strokeStyle = '#3e2723'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(0, sR * 0.08, sR * 0.12, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke();
+    }
+  }
+  ctx.restore();
+}
+
+function damageEgg(amt) {
+  hp = Math.max(0, hp - amt); hurtTimer = 35;
+  playTone(180, 'sawtooth', 0.2, 80);
+  for (let i = 0; i < 6; i++) {
+    particles.push({ x: go.x, y: go.y + 0.6, z: go.z, vx: (Math.random() - 0.5) * 0.2, vy: Math.random() * 0.2, vz: (Math.random() - 0.5) * 0.2, life: 25, color: '#fff' });
+  }
+  updateHUD();
+  if (hp <= 0) loadLevel(currentLevel);
+}
+
+function update() {
+  if (hurtTimer > 0) hurtTimer--;
+  if (state === 'COVER') {
+    introTimer += 0.016;
+    const idx = Math.min(2, Math.floor((introTimer % 12) / 4));
+    if (idx !== storyIdx) { storyIdx = idx; document.getElementById('story-text').textContent = storyLines[storyIdx]; }
+    return;
+  }
+  if (state === 'PAUSE' || state === 'WIN') return;
+
+  if (state === 'WIN_ANIM') {
+    winAnimT += 0.03;
+    go.x += (pan.x - go.x) * 0.1; go.z += (pan.z - go.z) * 0.1;
+    go.y = pan.y + Math.sin(Math.min(Math.PI, winAnimT * 2)) * 2.2;
+    if (winAnimT > 2.2) {
+      state = 'WIN';
+      document.getElementById('win-title').textContent = currentLevel === 1 ? "¡NIVEL 1 COMPLETADO!" : "¡HUEVO FRITO PERFECTO!";
+      document.getElementById('next-lvl-btn').textContent = currentLevel === 1 ? "Ir al Nivel 2: Desayuno ➔" : "Jugar de nuevo ↻";
+      document.getElementById('win-modal').style.display = 'flex';
+      playTone(523, 'triangle', 0.3, 880);
+    }
+    return;
+  }
+
+  let ix = joyVec.x, iz = joyVec.z;
+  if (keys['ArrowLeft'] || keys['KeyA']) ix -= 1;
+  if (keys['ArrowRight'] || keys['KeyD']) ix += 1;
+  if (keys['ArrowUp'] || keys['KeyW']) iz += 1;
+  if (keys['ArrowDown'] || keys['KeyS']) iz -= 1;
+
+  const ctrl = merged ? go : (activeChar === 'GO' ? go : jo);
+  // Resbalón en aceite si van separados
+  let onOil = !merged && oilPuddles.some(o => Math.hypot(ctrl.x - o.x, ctrl.z - o.z) < o.r && Math.abs(ctrl.y - o.y) < 0.6);
+  const speed = merged ? 0.17 : 0.11;
+  if (onOil) {
+    ctrl.vx = ctrl.vx * 0.92 + ix * 0.018;
+    ctrl.vz = ctrl.vz * 0.92 + iz * 0.018;
+  } else {
+    ctrl.vx = ix * speed;
+    ctrl.vz = iz * speed;
+  }
+
+  // Rodillos móviles
+  rollers.forEach(r => {
+    r.x += r.dir * r.speed;
+    if (Math.abs(r.x) > r.range) r.dir *= -1;
+  });
+
+  [go, jo].forEach((p, idx) => {
+    if (merged && idx === 1) { jo.x = go.x; jo.y = go.y; jo.z = go.z; return; }
+    p.vy -= 0.012; p.x += p.vx; p.y += p.vy; p.z += p.vz;
+    if (merged) p.rot += Math.hypot(p.vx, p.vz) * 1.4;
+    p.grounded = false;
+
+    for (let plat of platforms) {
+      const top = plat.y + plat.h / 2;
+      if (Math.abs(p.x - plat.x) < plat.w / 2 && Math.abs(p.z - plat.z) < plat.d / 2) {
+        if (p.y <= top && p.y - p.vy >= top - 0.35 && p.vy <= 0) { p.y = top; p.vy = 0; p.grounded = true; }
+      }
+    }
+
+    for (let tr of trampolines) {
+      if (Math.abs(p.x - tr.x) < tr.w / 2 && Math.abs(p.z - tr.z) < tr.d / 2 && Math.abs(p.y - tr.y) < 0.8) {
+        p.vy = 0.36; p.grounded = false; playTone(350, 'sine', 0.25, 850);
+      }
+    }
+
+    // Colisión rodillo
+    rollers.forEach(r => {
+      if (Math.abs(p.x - r.x) < r.w / 2 + 0.4 && Math.abs(p.z - r.z) < 0.75 && Math.abs(p.y - r.y) < 0.9) {
+        p.vz = -0.28; p.vy = 0.18; damageEgg(30);
+      }
+    });
+
+    // Muro de galleta rompible
+    breakWalls.forEach(bw => {
+      if (!bw.broken && Math.abs(p.z - bw.z) < 0.7 && Math.abs(p.x - bw.x) < bw.w / 2 && p.y < bw.y + bw.h / 2) {
+        if (merged && Math.hypot(p.vx, p.vz) > 0.08) {
+          bw.broken = true;
+          playTone(220, 'square', 0.25, 90);
+          for (let i = 0; i < 12; i++) {
+            particles.push({ x: bw.x + (Math.random()-0.5)*4, y: bw.y, z: bw.z, vx: (Math.random()-0.5)*0.3, vy: Math.random()*0.25, vz: 0.15, life: 30, color: '#d7a86e' });
+          }
+        } else {
+          p.z = bw.z - 0.7;
+        }
+      }
+    });
+
+    if (gate && !gate.open && Math.abs(p.z - gate.z) < 0.7 && Math.abs(p.x - gate.x) < gate.w / 2 && p.y < gate.y + gate.h / 2) {
+      p.z = gate.z - 0.7;
+    }
+
+    if (p.y < -4) damageEgg(100);
+  });
+
+  if (plates.length > 0 && gate) {
+    let pressedCount = 0;
+    plates.forEach(pl => {
+      const d1 = Math.hypot(go.x - pl.x, go.z - pl.z) < 1.1 && Math.abs(go.y - pl.y) < 0.8;
+      const d2 = !merged && Math.hypot(jo.x - pl.x, jo.z - pl.z) < 1.1 && Math.abs(jo.y - pl.y) < 0.8;
+      pl.pressed = d1 || d2;
+      if (pl.pressed) pressedCount++;
+    });
+    if (pressedCount === plates.length && !gate.open) { gate.open = true; playTone(440, 'triangle', 0.3, 760); }
+  }
+
+  hazards.forEach(h => {
+    h.phase += 0.045;
+    if (Math.sin(h.phase) > 0.2) {
+      [go, jo].forEach(p => {
+        if (Math.hypot(p.x - h.x, p.z - h.z) < h.r && Math.abs(p.y - h.y) < 0.8) {
+          p.vy = 0.2; p.vz = -0.25; damageEgg(35);
+        }
+      });
+    }
+  });
+
+  const target = merged ? go : (activeChar === 'GO' ? go : jo);
+  if (Math.hypot(target.x - pan.x, target.z - pan.z) < pan.r && Math.abs(target.y - pan.y) < 1.5) {
+    merged = true; state = 'WIN_ANIM'; playTone(400, 'sine', 0.4, 800);
+  }
+}
+
+function draw() {
+  ctx.clearRect(0, 0, W, H);
+  drawKitchenBackdrop();
+
+  if (state === 'COVER') {
+    const t = introTimer % 12, cam = { x: 0, y: 2.5, z: -6 };
+    drawBox({ x: 0, y: 0, z: 10, w: 18, h: 0.5, d: 24 }, cam, '#fff8e1', '#bcaaa4');
+    const nestP = project(-2.8, 0.4, 2, cam);
+    if (nestP) { ctx.fillStyle = '#a1887f'; ctx.beginPath(); ctx.ellipse(nestP.sx, nestP.sy, 1.4 * nestP.s, 0.48 * nestP.s, 0, 0, Math.PI * 2); ctx.fill(); }
+    const panP = project(3.2, 1.4 + Math.sin(introTimer * 3) * 0.2, 6, cam);
+    if (panP) { ctx.fillStyle = '#ffd54f'; ctx.beginPath(); ctx.ellipse(panP.sx, panP.sy, 1.4 * panP.s, 0.5 * panP.s, 0, 0, Math.PI * 2); ctx.fill(); ctx.fillRect(panP.sx + 1.1 * panP.s, panP.sy - 0.12 * panP.s, 1.3 * panP.s, 0.24 * panP.s); }
+    let ex = -2.8, ey = 0.5, ez = 2, jump = 0, emo = 'HAPPY';
+    if (t > 3.5) { const p = Math.min(1, (t - 3.5) / 5.5); ex = -2.8 + p * 5.6; ez = 2 + p * 3.5; jump = Math.abs(Math.sin(p * Math.PI * 4)) * 1.4; emo = 'EXCITED'; }
+    drawCuteEgg(ex - 0.55, ey + jump, ez, cam, 'GO_TOP', 0, emo, false);
+    drawCuteEgg(ex + 0.55, ey + jump * 0.85, ez + 0.2, cam, 'JO_BOTTOM', 0, emo, false);
+    return;
+  }
+
+  const focus = merged ? go : (activeChar === 'GO' ? go : jo);
+  const cam = { x: focus.x * 0.65, y: focus.y + 4.8, z: focus.z - 8.5 };
+
+  platforms.forEach(pl => drawBox(pl, cam, pl.color, pl.side));
+  trampolines.forEach(tr => drawBox({ x: tr.x, y: tr.y, z: tr.z, w: tr.w, h: 0.4, d: tr.d }, cam, '#ff8a65', '#d84315'));
+
+  oilPuddles.forEach(o => {
+    const p = project(o.x, o.y, o.z, cam);
+    if (p) { ctx.fillStyle = 'rgba(255, 213, 79, 0.75)'; ctx.beginPath(); ctx.ellipse(p.sx, p.sy, o.r * p.s, o.r * 0.4 * p.s, 0, 0, Math.PI * 2); ctx.fill(); }
+  });
+
+  plates.forEach(pl => drawBox({ x: pl.x, y: pl.y, z: pl.z, w: 1.6, h: 0.15, d: 1.6 }, cam, pl.pressed ? '#81c784' : '#e57373', '#5d4037'));
+  if (gate && !gate.open) drawBox({ x: gate.x, y: gate.y, z: gate.z, w: gate.w, h: gate.h, d: 0.5 }, cam, '#ffca28', '#ef6c00');
+
+  breakWalls.forEach(bw => {
+    if (!bw.broken) drawBox({ x: bw.x, y: bw.y, z: bw.z, w: bw.w, h: bw.h, d: 0.6 }, cam, '#d7a86e', '#8d6e63');
+  });
+
+  rollers.forEach(r => drawBox({ x: r.x, y: r.y, z: r.z, w: r.w, h: 0.8, d: 0.8 }, cam, '#bcaaa4', '#6d4c41'));
+
+  hazards.forEach(h => {
+    const active = Math.sin(h.phase) > 0.2;
+    const p = project(h.x, h.y, h.z, cam);
+    if (p) { ctx.fillStyle = active ? '#ff5252' : '#455a64'; ctx.beginPath(); ctx.ellipse(p.sx, p.sy, h.r * p.s, h.r * 0.45 * p.s, 0, 0, Math.PI * 2); ctx.fill(); }
+  });
+
+  const pp = project(pan.x, pan.y, pan.z, cam);
+  if (pp) {
+    ctx.fillStyle = '#ffd54f'; ctx.beginPath(); ctx.ellipse(pp.sx, pp.sy, pan.r * pp.s, pan.r * 0.45 * pp.s, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#ff8f00'; ctx.lineWidth = 2.5; ctx.stroke();
+    ctx.fillRect(pp.sx + pan.r * 0.8 * pp.s, pp.sy - 0.15 * pp.s, pan.r * 0.9 * pp.s, 0.3 * pp.s);
+    if (state === 'WIN_ANIM' && winAnimT > 1.1) {
+      ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.ellipse(pp.sx, pp.sy, pan.r * 0.65 * pp.s, pan.r * 0.28 * pp.s, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#ffb300'; ctx.beginPath(); ctx.ellipse(pp.sx, pp.sy, pan.r * 0.25 * pp.s, pan.r * 0.13 * pp.s, 0, 0, Math.PI * 2); ctx.fill();
+      drawCuteFace(pp.sx, pp.sy, pan.r * 0.25 * pp.s, 'EXCITED');
+    }
+  }
+
+  let emo = hurtTimer > 0 ? 'HURT' : ((merged || state === 'WIN_ANIM') ? 'EXCITED' : 'HAPPY');
+  if (!(state === 'WIN_ANIM' && winAnimT > 1.1)) {
+    if (merged) drawCuteEgg(go.x, go.y, go.z, cam, 'MERGED', go.rot, emo, true);
+    else {
+      drawCuteEgg(go.x, go.y, go.z, cam, 'GO_TOP', 0, emo, activeChar === 'GO');
+      drawCuteEgg(jo.x, jo.y, jo.z, cam, 'JO_BOTTOM', 0, emo, activeChar === 'JO');
+    }
+  }
+
+  particles.forEach(pt => {
+    pt.x += pt.vx; pt.y += pt.vy; pt.z += pt.vz; pt.vy -= 0.01; pt.life--;
+    const pr = project(pt.x, pt.y, pt.z, cam);
+    if (pr && pt.life > 0) { ctx.fillStyle = pt.color; ctx.fillRect(pr.sx, pr.sy, 5, 5); }
+  });
+  particles = particles.filter(pt => pt.life > 0);
+}
+
+let lastT = 0, acc = 0;
+const STEP = 1000 / 60;
+function loop(t) {
+  requestAnimationFrame(loop);
+  if (!lastT) lastT = t || performance.now();
+  acc += Math.min((t || performance.now()) - lastT, 100);
+  lastT = t || performance.now();
+  let n = 0;
+  while (acc >= STEP && n < 5) { update(); acc -= STEP; n++; }
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  draw();
+}
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
